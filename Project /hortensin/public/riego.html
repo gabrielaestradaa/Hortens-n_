@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hortensín · Riego</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪻</text></svg>"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0}body{overscroll-behavior:none}::-webkit-scrollbar{display:none}</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="js/tema.js"></script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen">
+<div id="marco"></div>
+
+<div class="lg:pl-72">
+<main class="w-full pt-32 lg:pt-24 px-space-md lg:px-space-xl pb-space-xl">
+<div class="flex flex-col w-full gap-space-xl">
+
+  <div class="flex flex-col gap-1">
+    <div class="flex items-center gap-2 mb-1">
+      <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm tracking-wide uppercase font-bold">Riego por pulsos</span>
+      <span id="estado-esp32" class="inline-flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">—</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Riego de <span data-nombre>Hortensín</span></h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Pídele al ESP32 que riegue y mira cómo salió el último riego.</p>
+  </div>
+
+  <!-- Botón principal -->
+  <div class="bg-surface-container-lowest rounded-lg p-space-lg lg:p-space-xl shadow-sm border border-surface-container-high/60 flex flex-col md:flex-row items-center justify-between gap-space-lg relative overflow-hidden">
+    <div class="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-secondary-container/30 blur-2xl pointer-events-none"></div>
+    <div class="flex flex-col gap-2 max-w-xl z-10">
+      <div class="inline-flex items-center gap-2 text-secondary font-headline-sm text-body-lg font-bold">
+        <span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1">spa</span>
+        <span>¿<span data-nombre>Hortensín</span> tiene sed?</span>
+      </div>
+      <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+        Al presionar el botón, la página guarda tu pedido. El ESP32 lo revisa cada pocos segundos, mide la tierra y, si hace falta, riega por pulsos: unos segundos de bomba, espera, vuelve a medir y repite.
+      </p>
+      <div class="flex flex-wrap items-center gap-4 text-on-surface-variant font-body-sm text-body-sm mt-1">
+        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-secondary text-base">timer</span> Riego por pulsos</span>
+        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-secondary text-base">check</span> Mide antes y después</span>
+        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-secondary text-base">memory</span> El ESP32 toma la decisión</span>
+      </div>
+    </div>
+    <div class="flex flex-col items-center sm:items-end z-10 w-full md:w-auto">
+      <button id="boton-trago" class="w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-5 rounded-full bg-primary-container text-on-primary-container hover:brightness-105 active:scale-95 transition-all shadow-lg hover:shadow-xl font-headline-md text-headline-sm disabled:opacity-60 disabled:cursor-not-allowed">
+        <span class="material-symbols-outlined text-3xl" style="font-variation-settings:'FILL' 1">water_drop</span>
+        <span id="boton-trago-texto">Darle un trago a <span data-nombre>Hortensín</span></span>
+      </button>
+      <span class="font-body-sm text-body-sm text-on-surface-variant mt-2 text-center sm:text-right">El pedido se cancela si el ESP32 no responde en <span data-min-max>5</span> minutos</span>
+    </div>
+  </div>
+
+  <!-- 4 pasos -->
+  <div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-sm flex flex-col gap-space-md">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <div>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary text-2xl">sync_alt</span> Proceso de riego en 4 pasos
+        </h2>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">Así avanza tu pedido (máquina de estados del ESP32)</p>
+      </div>
+      <span id="estado-pasos" class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-bold self-start sm:self-auto">Sin pedidos en curso</span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-space-md mt-2" id="pasos"></div>
+  </div>
+
+  <!-- Último riego + resultados posibles -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+    <div id="ultimo-riego" class="lg:col-span-7 bg-surface-container-lowest rounded-lg p-space-lg shadow-sm flex flex-col justify-between gap-space-md border border-surface-container-high/50">
+      <p class="text-on-surface-variant">Cargando…</p>
+    </div>
+
+    <div class="lg:col-span-5 bg-surface-container-lowest rounded-lg p-space-lg shadow-sm flex flex-col justify-between gap-space-md border border-surface-container-high/50">
+      <div>
+        <div class="flex items-center gap-space-sm pb-space-sm border-b border-surface-container-low">
+          <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+            <span class="material-symbols-outlined text-2xl">chat_bubble</span>
+          </div>
+          <div>
+            <h2 class="font-headline-sm text-headline-sm text-on-surface">Resultados posibles</h2>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Lo que te puede contestar <span data-nombre>Hortensín</span> después de regar</p>
+          </div>
+        </div>
+        <div id="resultados-posibles" class="flex flex-col gap-space-sm mt-space-md"></div>
+      </div>
+      <div class="p-space-sm bg-surface-container-low rounded-DEFAULT flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+        <span class="material-symbols-outlined text-secondary text-base">security</span>
+        <span>No hay sensor en el depósito: si la humedad no sube después de regar, <span data-nombre>Hortensín</span> sabe que algo falló.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lógica del sistema -->
+  <div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-sm border border-surface-container-high/50 flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-secondary">
+        <span class="material-symbols-outlined text-xl">tune</span>
+      </div>
+      <div>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">Cómo decide <span data-nombre>Hortensín</span></h2>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">Reglas basadas en la humedad del suelo (0 a 100)</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+      <div class="p-space-md rounded-DEFAULT bg-surface-container-low flex flex-col gap-space-xs border-l-4 border-primary">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-2xl">mail</span>
+            <span class="font-headline-sm text-body-lg text-on-surface font-bold">Nivel de aviso</span>
+          </div>
+          <span class="font-label-data text-body-lg font-bold text-primary">&lt; <span data-u-aviso>—</span> / 100</span>
+        </div>
+        <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          Con <strong><span data-u-lecturas>3</span> lecturas seguidas</strong> debajo de <strong><span data-u-aviso>—</span></strong>, <span data-nombre>Hortensín</span> no riega todavía: te escribe una carta con los botones <em>Darle un trago</em> y <em>Recordarme después</em>.
+        </p>
+      </div>
+      <div class="p-space-md rounded-DEFAULT bg-surface-container-low flex flex-col gap-space-xs border-l-4 border-error">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-error text-2xl">emergency</span>
+            <span class="font-headline-sm text-body-lg text-on-surface font-bold">Nivel crítico</span>
+          </div>
+          <span class="font-label-data text-body-lg font-bold text-error">&lt; <span data-u-critico>—</span> / 100</span>
+        </div>
+        <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          Debajo de <strong><span data-u-critico>—</span></strong>, el ESP32 no espera: riega solo y deja la nota <em>"Me serví un traguito"</em>. Funciona aunque se caiga el Wi-Fi o se cierre la página.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+
+<script src="js/planta.js"></script>
+<script src="js/girasolin.js"></script>
+<script>
+  const SIN_RESPUESTA = 'Cancelado: el ESP32 no respondió';
+  const PASOS = [
+    { n: 1, titulo: 'Solicitar', icono: 'send_to_mobile', texto: 'La página guarda tu pedido y el ESP32 lo recoge al consultar la API.' },
+    { n: 2, titulo: 'Medir', icono: 'speed', texto: 'El ESP32 mide la humedad del suelo antes de regar.' },
+    { n: 3, titulo: 'Regar', icono: 'water_drop', texto: 'La bomba se enciende por pulsos: riega, espera, mide y repite si hace falta.' },
+    { n: 4, titulo: 'Comprobar', icono: 'fact_check', texto: 'Vuelve a medir para saber si el agua llegó a las raíces.' },
+  ];
+  const POSIBLES = [
+    { frase: '¡Ya me llegó!', titulo: '¡Ya me llegó!', etiqueta: 'Éxito', texto: 'La humedad subió después de regar.' },
+    { frase: 'Oí la bomba pero mi tierra sigue seca, revisa el depósito', titulo: 'Revisa el depósito', etiqueta: 'Alerta', texto: '"Oí la bomba pero mi tierra sigue seca": la bomba encendió pero la humedad no subió.' },
+    { frase: 'Alguien se me adelantó', titulo: 'Alguien se me adelantó', etiqueta: 'Informativo', texto: 'Cuando llegó el pedido, la tierra ya estaba húmeda; no hizo falta regar.' },
+  ];
+
+  let siguiendo = null; // id del riego en curso
+  let temporizador = null;
+  let enCursoDesde = 0;
+  let ultimoEstado = null;
+
+  function pintarPasos(estados) {
+    // estados: arreglo de 'normal' | 'espera' | 'activo' | 'hecho'
+    document.getElementById('pasos').innerHTML = PASOS.map((p, i) => {
+      const e = estados[i];
+      const caja = {
+        normal: 'bg-surface-container-low border border-surface-container-high/40',
+        espera: 'bg-surface-container-low border border-surface-container-high/40 opacity-50',
+        activo: 'bg-secondary-container/20 ring-2 ring-secondary',
+        hecho: 'bg-secondary-container/40 border border-secondary/30',
+      }[e];
+      const numero =
+        e === 'hecho'
+          ? `<span class="w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center"><span class="material-symbols-outlined text-lg">check</span></span>`
+          : `<span class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold flex items-center justify-center ${e === 'activo' ? 'animate-pulse' : ''}">${p.n}</span>`;
+      return `<div class="p-space-md rounded-DEFAULT flex flex-col gap-space-xs transition-all ${caja}">
+        <div class="flex items-center justify-between">${numero}<span class="material-symbols-outlined text-secondary text-xl">${p.icono}</span></div>
+        <h3 class="font-headline-sm text-body-lg text-on-surface font-bold mt-1">${p.n}. ${p.titulo}</h3>
+        <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">${p.texto}</p>
+      </div>`;
+    }).join('');
+  }
+
+  function etiquetaPasos(texto, clase) {
+    const el = document.getElementById('estado-pasos');
+    el.textContent = texto;
+    el.className = `px-3 py-1 rounded-full font-label-sm text-label-sm font-bold self-start sm:self-auto ${clase}`;
+  }
+
+  function boton(ocupado) {
+    const b = document.getElementById('boton-trago');
+    b.disabled = ocupado;
+    document.getElementById('boton-trago-texto').textContent = ocupado ? 'Regando…' : `Darle un trago a ${G.PLANTA.nombre}`;
+  }
+
+  function pintarPosibles(fraseUltima) {
+    document.getElementById('resultados-posibles').innerHTML = POSIBLES.map((p) => {
+      const r = G.RESULTADOS[p.frase];
+      const actual = p.frase === fraseUltima;
+      return `<div class="p-space-sm rounded-DEFAULT flex flex-col gap-1 ${actual ? 'bg-secondary-container/20 border-2 border-secondary' : 'bg-surface-container-low border border-surface-container-high'}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-body-md text-body-md font-bold text-on-surface flex items-center gap-1.5"><span class="material-symbols-outlined text-lg">${r.icono}</span>${p.titulo}</span>
+          ${actual ? '<span class="px-2 py-0.5 rounded-full bg-secondary text-white font-label-sm text-label-sm font-bold">ÚLTIMO</span>' : `<span class="text-on-surface-variant font-label-sm text-label-sm">${p.etiqueta}</span>`}
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">${p.texto}</p>
+      </div>`;
+    }).join('');
+  }
+
+  function tarjetaHumedad(titulo, valor, clase) {
+    const a = G.animoDe(valor);
+    const info = a ? G.ANIMOS[a] : null;
+    return `<div class="p-space-md rounded-DEFAULT bg-surface-container-low flex flex-col gap-1 border border-outline-variant/30 ${clase || ''}">
+      <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-bold">${titulo}</span>
+      <div class="flex items-baseline gap-2 mt-1">
+        <span class="font-label-data text-label-data ${info ? info.texto_color : ''}">${G.mostrar(valor, 1)}</span>
+        <span class="font-headline-sm text-headline-sm text-on-surface-variant">/ 100</span>
+      </div>
+      <span class="font-body-sm text-body-sm font-medium ${info ? info.texto_color : ''}">${info ? `${info.emoji} ${info.nombre}` : '—'}</span>
+      <div class="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden mt-2">
+        <div class="${info ? info.barra : 'bg-outline'} h-full rounded-full" style="width:${Math.min(100, Number(valor) || 0)}%"></div>
+      </div>
+    </div>`;
+  }
+
+  async function cargarUltimo() {
+    const caja = document.getElementById('ultimo-riego');
+    try {
+      const r = await G.api('/riegos/ultimo');
+      pintarPosibles(r ? r.resultado : null);
+      if (!r) {
+        caja.innerHTML = `<div class="flex flex-col gap-2"><h2 class="font-headline-sm text-headline-sm text-on-surface">Último riego</h2>
+          <p class="font-body-md text-body-md text-on-surface-variant">Todavía no hay riegos registrados.</p></div>`;
+        return;
+      }
+      const res = G.RESULTADOS[r.resultado] || { icono: 'cancel', chip: 'bg-surface-container-high text-on-surface-variant' };
+      const antes = G.num(r.humedad_antes, 1);
+      const despues = G.num(r.humedad_despues, 1);
+      const cambio = antes !== null && despues !== null ? G.num(despues - antes, 1) : null;
+      const origen = r.origen === 'automatico' ? '⚙️ Automático' : '✉️ Pedido desde la página';
+      caja.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2 flex-wrap pb-space-sm border-b border-surface-container-low">
+            <div class="flex items-center gap-space-sm">
+              <div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+                <span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1">water</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 class="font-headline-sm text-headline-sm text-on-surface">Último riego</h2>
+                <span class="font-body-sm text-body-sm text-on-surface-variant">${G.fecha(r.fin || r.inicio)} · ${origen}</span>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full ${res.chip} font-label-sm text-label-sm font-bold">
+              <span class="material-symbols-outlined text-sm">${res.icono}</span> ${G.esc(r.resultado || '—')}
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md my-space-md">
+            ${tarjetaHumedad('Humedad antes', r.humedad_antes)}
+            ${tarjetaHumedad('Humedad después', r.humedad_despues, 'bg-secondary-container/10')}
+          </div>
+          <div class="flex items-center justify-between p-space-sm px-space-md rounded-DEFAULT bg-secondary-container text-on-secondary-container">
+            <div class="flex items-center gap-2"><span class="material-symbols-outlined text-xl">trending_up</span><span class="font-body-md text-body-md font-bold">Cambio de humedad:</span></div>
+            <span class="font-label-data text-headline-sm font-bold text-secondary tracking-tight">${cambio === null ? '—' : `${cambio > 0 ? '+' : ''}${G.mostrar(cambio, 1)} puntos`}</span>
+          </div>
+        </div>
+        <div class="p-space-md rounded-DEFAULT bg-surface-container flex items-start gap-space-sm border-l-4 border-secondary">
+          <div class="w-10 h-10 shrink-0">${G.plantaSVG(G.animoDe(r.humedad_despues) || 'feliz')}</div>
+          <div class="flex flex-col">
+            <span class="font-headline-sm text-body-lg font-bold text-on-surface">Voz de ${G.esc(G.PLANTA.nombre)}</span>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-0.5">"${G.esc(r.resultado || '')}"</p>
+          </div>
+        </div>`;
+    } catch (err) {
+      console.error(err);
+      caja.innerHTML = '<p class="text-on-surface-variant">No se pudo cargar el último riego.</p>';
+    }
+  }
+
+  async function revisar() {
+    if (!siguiendo) return;
+    try {
+      const r = await G.api(`/riegos/${siguiendo}`);
+      if (r.estado === 'pendiente') {
+        pintarPasos(['hecho', 'espera', 'espera', 'espera']);
+        const conectado = ultimoEstado && ultimoEstado.conectado;
+        etiquetaPasos(
+          conectado ? 'Esperando a que el ESP32 recoja el pedido…' : 'El ESP32 no está conectado: tu pedido está esperando',
+          conectado ? 'bg-primary-fixed text-on-primary-fixed-variant' : 'bg-error-container text-on-error-container'
+        );
+        boton(true);
+      } else if (r.estado === 'en_curso') {
+        if (!enCursoDesde) enCursoDesde = Date.now();
+        const regando = Date.now() - enCursoDesde > 3000;
+        pintarPasos(['hecho', regando ? 'hecho' : 'activo', regando ? 'activo' : 'espera', 'espera']);
+        etiquetaPasos(regando ? 'El ESP32 está regando por pulsos…' : 'El ESP32 está midiendo la tierra…', 'bg-secondary-container text-on-secondary-container');
+        boton(true);
+      } else {
+        clearInterval(temporizador);
+        siguiendo = null;
+        enCursoDesde = 0;
+        boton(false);
+        if (r.resultado === SIN_RESPUESTA) {
+          pintarPasos(['hecho', 'espera', 'espera', 'espera']);
+          etiquetaPasos(SIN_RESPUESTA, 'bg-error-container text-on-error-container');
+          G.toast('El ESP32 no respondió. Revisa que esté prendido y conectado al Wi-Fi.', 'error');
+        } else {
+          pintarPasos(['hecho', 'hecho', 'hecho', 'hecho']);
+          const res = G.RESULTADOS[r.resultado];
+          etiquetaPasos(r.resultado, res ? res.chip : 'bg-surface-container');
+          G.toast(`${G.PLANTA.nombre} dice: "${r.resultado}"`, r.resultado === '¡Ya me llegó!' ? 'ok' : 'info');
+        }
+        cargarUltimo();
+        G.refrescarEstado();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function seguir(id) {
+    if (siguiendo === id) return;
+    siguiendo = id;
+    enCursoDesde = 0;
+    clearInterval(temporizador);
+    revisar();
+    temporizador = setInterval(revisar, 2000);
+  }
+
+  window.addEventListener('riego-pedido', (ev) => {
+    const { riego, yaExistia } = ev.detail;
+    G.toast(yaExistia ? 'Ya había un trago en camino, te muestro cómo va.' : 'Pedido enviado. Esperando al ESP32…', 'info');
+    seguir(riego.id);
+  });
+
+  document.getElementById('boton-trago').addEventListener('click', () => G.pedirTrago());
+
+  function alEstado(e) {
+    ultimoEstado = e;
+    const u = e.umbrales;
+    document.querySelectorAll('[data-u-aviso]').forEach((x) => (x.textContent = u.aviso));
+    document.querySelectorAll('[data-u-critico]').forEach((x) => (x.textContent = u.critico));
+    document.querySelectorAll('[data-u-lecturas]').forEach((x) => (x.textContent = u.lecturasParaAviso));
+    const esp = document.getElementById('estado-esp32');
+    esp.innerHTML = e.conectado
+      ? '<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-ping"></span><span class="text-secondary">ESP32 conectado y listo</span>'
+      : '<span class="w-1.5 h-1.5 rounded-full bg-error"></span><span class="text-error">ESP32 sin señal: los pedidos esperarán</span>';
+    if (e.riegoActivo) seguir(e.riegoActivo.id);
+  }
+
+  pintarPasos(['normal', 'normal', 'normal', 'normal']);
+  pintarPosibles(null);
+  G.montar('riego', alEstado);
+  cargarUltimo();
+</script>
+</body>
+</html>

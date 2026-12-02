@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hortensín · Historial</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪻</text></svg>"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0}body{overscroll-behavior:none}::-webkit-scrollbar{display:none}</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="js/tema.js"></script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen">
+<div id="marco"></div>
+
+<div class="lg:pl-72">
+<main class="w-full pt-32 lg:pt-24 px-space-md lg:px-space-xl pb-space-xl">
+<div class="flex flex-col w-full gap-space-xl">
+
+  <div class="flex flex-col gap-1">
+    <div class="flex items-center gap-2">
+      <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wider font-semibold">Tabla riego</span>
+    </div>
+    <h1 class="font-display-lg-mobile text-display-lg-mobile lg:font-display-lg lg:text-display-lg text-on-surface tracking-tight">Historial de riegos</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Cada riego, pedido desde la página (carta) o hecho solo por el ESP32 (automático).</p>
+  </div>
+
+  <!-- Resumen -->
+  <div id="resumen" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md"></div>
+
+  <!-- Tabla -->
+  <div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-sm border border-surface-container/60 flex flex-col gap-space-lg">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+      <div class="flex flex-wrap items-center gap-2" id="filtros">
+        <span class="font-body-sm text-body-sm text-on-surface-variant font-semibold mr-1">Filtrar por origen:</span>
+      </div>
+      <div class="relative w-full lg:w-80">
+        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
+        <input id="buscar" type="text" placeholder="Buscar por fecha o resultado…"
+          class="w-full pl-10 pr-4 py-2 rounded-full bg-surface-container-low text-on-surface placeholder:text-on-surface-variant border border-transparent focus:border-secondary focus:bg-surface-container-lowest focus:outline-none focus:ring-0 transition-all font-body-sm text-body-sm"/>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-lg border border-surface-container/50">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+            <th class="py-3.5 px-4 font-bold">Inicio</th>
+            <th class="py-3.5 px-4 font-bold">Fin</th>
+            <th class="py-3.5 px-4 font-bold">Origen</th>
+            <th class="py-3.5 px-4 font-bold">Humedad antes</th>
+            <th class="py-3.5 px-4 font-bold">Humedad después</th>
+            <th class="py-3.5 px-4 font-bold text-right">Resultado</th>
+          </tr>
+        </thead>
+        <tbody id="tabla" class="divide-y divide-surface-container/40">
+          <tr><td colspan="6" class="py-4 px-4 text-on-surface-variant">Cargando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pt-space-sm flex flex-col sm:flex-row items-center justify-between gap-space-md text-on-surface-variant font-body-sm text-body-sm border-t border-surface-container/60">
+      <span id="mostrando" class="font-medium text-on-surface">—</span>
+      <div id="paginas" class="flex items-center gap-1.5"></div>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+
+<script src="js/planta.js"></script>
+<script src="js/girasolin.js"></script>
+<script>
+  const POR_PAGINA = 8;
+  let todos = [];
+  let filtro = 'todos';
+  let pagina = 1;
+
+  function tarjeta({ titulo, valor, unidad, icono, fondoIcono, nota, colorNota, barra, porcentaje }) {
+    return `<div class="p-space-lg rounded-lg bg-surface-container-lowest shadow-sm flex flex-col justify-between border border-surface-container/60">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-body-sm text-body-sm text-on-surface-variant font-semibold">${titulo}</span>
+        <div class="w-9 h-9 rounded-full ${fondoIcono} flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-lg">${icono}</span></div>
+      </div>
+      <div class="mt-space-md flex flex-col">
+        <div class="flex items-baseline gap-1.5">
+          <span class="font-label-data text-label-data text-on-surface">${valor}</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface-variant">${unidad}</span>
+        </div>
+        <span class="mt-1 font-body-sm text-body-sm ${colorNota}">${nota}</span>
+      </div>
+      <div class="w-full bg-surface-container h-1.5 rounded-full mt-space-md overflow-hidden">
+        <div class="${barra} h-full rounded-full" style="width:${porcentaje}%"></div>
+      </div>
+    </div>`;
+  }
+
+  function pct(parte, total) {
+    return total ? Math.round((parte / total) * 100) : 0;
+  }
+
+  function pintarResumen(r) {
+    const total = Number(r.total);
+    const carta = Number(r.por_carta);
+    const auto = Number(r.automaticos);
+    const exito = Number(r.exitosos);
+    document.getElementById('resumen').innerHTML = [
+      tarjeta({ titulo: 'Riegos registrados', valor: total, unidad: total === 1 ? 'riego' : 'riegos', icono: 'water_drop', fondoIcono: 'bg-secondary-container text-on-secondary-container', nota: 'En total', colorNota: 'text-secondary', barra: 'bg-secondary', porcentaje: total ? 100 : 0 }),
+      tarjeta({ titulo: 'Pedidos desde la página', valor: carta, unidad: 'riegos', icono: 'mail', fondoIcono: 'bg-primary-fixed text-on-primary-container', nota: `${pct(carta, total)}% de los riegos`, colorNota: 'text-primary', barra: 'bg-primary-container', porcentaje: pct(carta, total) }),
+      tarjeta({ titulo: 'Automáticos (nivel crítico)', valor: auto, unidad: 'riegos', icono: 'settings_suggest', fondoIcono: 'bg-tertiary-fixed text-on-tertiary-container', nota: `${pct(auto, total)}% de los riegos`, colorNota: 'text-tertiary', barra: 'bg-tertiary-container', porcentaje: pct(auto, total) }),
+      tarjeta({ titulo: 'Con "¡Ya me llegó!"', valor: `${pct(exito, total)}%`, unidad: '', icono: 'task_alt', fondoIcono: 'bg-secondary-fixed text-on-secondary-fixed', nota: `${exito} de ${total} riegos subieron la humedad`, colorNota: 'text-secondary', barra: 'bg-secondary', porcentaje: pct(exito, total) }),
+    ].join('');
+  }
+
+  function pintarFiltros() {
+    const cuenta = (o) => todos.filter((r) => r.origen === o).length;
+    const opciones = [
+      { id: 'todos', texto: 'Todos', n: todos.length },
+      { id: 'carta', texto: '✉️ Carta (desde la página)', n: cuenta('carta') },
+      { id: 'automatico', texto: '⚙️ Automático', n: cuenta('automatico') },
+    ];
+    const cont = document.getElementById('filtros');
+    cont.querySelectorAll('button').forEach((b) => b.remove());
+    opciones.forEach((o) => {
+      const b = document.createElement('button');
+      const activo = o.id === filtro;
+      b.className = `px-4 py-2 rounded-full font-headline-sm text-body-sm transition-all flex items-center gap-1.5 ${
+        activo ? 'bg-secondary-container text-on-secondary-container shadow-sm' : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+      }`;
+      b.innerHTML = `<span>${o.texto}</span><span class="px-2 rounded-full ${activo ? 'bg-secondary text-white' : 'bg-surface-container-highest text-on-surface-variant'} text-[10px]">${o.n}</span>`;
+      b.addEventListener('click', () => {
+        filtro = o.id;
+        pagina = 1;
+        pintarFiltros();
+        pintarTabla();
+      });
+      cont.appendChild(b);
+    });
+  }
+
+  function colorHumedad(v) {
+    const a = G.animoDe(v);
+    return a ? G.ANIMOS[a].texto_color : 'text-on-surface-variant';
+  }
+
+  function filtrados() {
+    const termino = document.getElementById('buscar').value.trim().toLowerCase();
+    return todos.filter((r) => {
+      if (filtro !== 'todos' && r.origen !== filtro) return false;
+      if (!termino) return true;
+      const texto = `${G.fecha(r.inicio)} ${G.hora(r.fin)} ${r.resultado || ''} ${r.origen}`.toLowerCase();
+      return texto.includes(termino);
+    });
+  }
+
+  function pintarTabla() {
+    const lista = filtrados();
+    const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+    pagina = Math.min(pagina, paginas);
+    const desde = (pagina - 1) * POR_PAGINA;
+    const visibles = lista.slice(desde, desde + POR_PAGINA);
+    const tbody = document.getElementById('tabla');
+
+    if (!visibles.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-on-surface-variant">${
+        todos.length ? 'Ningún riego coincide con el filtro.' : 'Todavía no hay riegos. Pide uno desde la pantalla Riego o espera al nivel crítico.'
+      }</td></tr>`;
+    } else {
+      tbody.innerHTML = visibles.map((r) => {
+        const res = G.RESULTADOS[r.resultado] || { icono: 'cancel', chip: 'bg-surface-container-high text-on-surface-variant' };
+        const origen = r.origen === 'automatico'
+          ? '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-headline-sm text-body-sm"><span class="material-symbols-outlined text-sm">settings_suggest</span>Automático</span>'
+          : '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-headline-sm text-body-sm"><span class="material-symbols-outlined text-sm">mail</span>Carta</span>';
+        return `<tr class="hover:bg-surface-container-low/40 transition-colors">
+          <td class="py-4 px-4 font-body-md text-on-surface whitespace-nowrap font-semibold">${G.fecha(r.inicio)}</td>
+          <td class="py-4 px-4 font-body-md text-on-surface-variant whitespace-nowrap">${G.hora(r.fin)}</td>
+          <td class="py-4 px-4">${origen}</td>
+          <td class="py-4 px-4 font-label-data text-body-md font-semibold ${colorHumedad(r.humedad_antes)}">${G.mostrar(r.humedad_antes, 1)} / 100</td>
+          <td class="py-4 px-4 font-label-data text-body-md font-bold ${colorHumedad(r.humedad_despues)}">${G.mostrar(r.humedad_despues, 1)} / 100</td>
+          <td class="py-4 px-4 text-right">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full ${res.chip} font-headline-sm text-body-sm font-semibold text-left">
+              <span class="material-symbols-outlined text-sm">${res.icono}</span><span>${G.esc(r.resultado || '—')}</span>
+            </span>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    document.getElementById('mostrando').textContent = lista.length
+      ? `Mostrando ${desde + 1} - ${desde + visibles.length} de ${lista.length} riegos`
+      : 'Sin riegos que mostrar';
+
+    const boton = (texto, destino, activo, deshabilitado) =>
+      `<button ${deshabilitado ? 'disabled' : ''} data-ir="${destino}" class="${
+        activo ? 'w-8 h-8 bg-secondary text-white font-bold' : texto.length > 2 ? 'px-3.5 py-1.5 bg-surface-container-low hover:bg-surface-container' : 'w-8 h-8 bg-surface-container-low hover:bg-surface-container'
+      } rounded-full font-headline-sm text-body-sm flex items-center justify-center gap-1 disabled:opacity-40">${texto}</button>`;
+    let html = boton('‹ Anterior', pagina - 1, false, pagina === 1);
+    const inicio = Math.max(1, Math.min(pagina - 2, paginas - 4));
+    for (let p = inicio; p <= Math.min(paginas, inicio + 4); p++) html += boton(String(p), p, p === pagina, false);
+    html += boton('Siguiente ›', pagina + 1, false, pagina === paginas);
+    const cont = document.getElementById('paginas');
+    cont.innerHTML = html;
+    cont.querySelectorAll('button[data-ir]').forEach((b) =>
+      b.addEventListener('click', () => {
+        pagina = Number(b.dataset.ir);
+        pintarTabla();
+      })
+    );
+  }
+
+  async function cargar() {
+    try {
+      const datos = await G.api('/riegos');
+      todos = datos.riegos;
+      pintarResumen(datos.resumen);
+      pintarFiltros();
+      pintarTabla();
+    } catch (err) {
+      console.error(err);
+      document.getElementById('tabla').innerHTML = `<tr><td colspan="6" class="py-4 px-4 text-error">No se pudo cargar el historial: ${G.esc(err.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('buscar').addEventListener('input', () => {
+    pagina = 1;
+    pintarTabla();
+  });
+
+  G.montar('historial');
+  cargar();
+  setInterval(cargar, 30000);
+</script>
+</body>
+</html>

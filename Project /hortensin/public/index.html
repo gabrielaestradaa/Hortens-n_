@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hortensín · Inicio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪻</text></svg>"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0}body{overscroll-behavior:none}::-webkit-scrollbar{display:none}</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="js/tema.js"></script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen">
+<div id="marco"></div>
+
+<div class="lg:pl-72">
+<main class="w-full pt-32 lg:pt-24 px-space-md lg:px-space-xl pb-space-xl">
+<div class="flex flex-col w-full gap-space-xl">
+
+  <!-- Tarjeta principal: la planta y su ánimo -->
+  <section class="relative w-full rounded-2xl bg-surface-container-lowest p-space-lg lg:p-space-xl shadow-[0_12px_32px_rgba(0,108,74,0.06)] overflow-hidden">
+    <div class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-primary-container/15 blur-3xl pointer-events-none"></div>
+    <div class="absolute left-1/3 -bottom-16 w-80 h-80 rounded-full bg-secondary-fixed/20 blur-3xl pointer-events-none"></div>
+    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+
+      <div class="lg:col-span-5 flex flex-col items-center justify-center text-center">
+        <div class="relative">
+          <div class="absolute -inset-4 rounded-full bg-primary-container/20 animate-pulse blur-lg"></div>
+          <div id="planta" class="relative w-52 h-52 sm:w-60 sm:h-60 flex items-center justify-center transition-transform duration-500 hover:scale-105"></div>
+          <div id="insignia-animo" class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-surface-container text-on-surface font-headline-sm text-body-sm shadow-md whitespace-nowrap">Cargando…</div>
+        </div>
+        <div class="mt-5 flex flex-col items-center">
+          <span class="font-headline-md text-headline-md text-on-surface" data-nombre>Hortensín</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant"><span data-especie>Hortensia azul</span> · Maceta #1</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 flex flex-col gap-space-lg">
+        <div class="flex flex-col gap-2">
+          <span id="chip-conexion" class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm w-fit font-bold">Conectando…</span>
+          <h1 id="titulo-animo" class="font-display-lg-mobile text-display-lg-mobile lg:font-display-lg lg:text-display-lg text-on-surface tracking-tight">Hola 🪻</h1>
+          <p id="texto-animo" class="font-body-lg text-body-lg text-on-surface-variant">Buscando la última lectura…</p>
+        </div>
+
+        <div class="flex flex-col gap-2 bg-surface-container-low p-space-md rounded-xl">
+          <span class="font-body-sm text-body-sm font-semibold text-on-surface-variant">Niveles de ánimo según la humedad del suelo:</span>
+          <div id="niveles" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="G.pedirTrago()" class="flex items-center gap-2 px-6 py-3 rounded-full bg-secondary text-on-secondary font-headline-sm text-body-md shadow-md hover:brightness-110 active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-xl">water_drop</span><span>Darle un trago a <span data-nombre>Hortensín</span> 💧</span>
+          </button>
+          <div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+            <span class="material-symbols-outlined text-base text-secondary">memory</span>
+            <span>El ESP32 mide antes de regar y no riega de más</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Las 3 medidas del ESP32 -->
+  <section class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+    <!-- Humedad del suelo -->
+    <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-[0_4px_20px_rgba(0,108,74,0.04)] flex flex-col justify-between gap-space-md border border-secondary/20">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">water_drop</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline-sm text-headline-sm text-on-surface">Humedad del suelo</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant">Sensor capacitivo v1.2</span>
+          </div>
+        </div>
+        <span id="suelo-chip" class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-bold whitespace-nowrap">—</span>
+      </div>
+      <div class="flex flex-col gap-2">
+        <div class="flex items-baseline gap-1">
+          <span id="suelo-valor" class="font-label-data text-display-lg text-secondary font-bold">—</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface-variant">/ 100</span>
+        </div>
+        <div class="relative w-full">
+          <div class="w-full bg-surface-container-highest h-4 rounded-full overflow-hidden relative">
+            <div id="zona-critica" class="absolute left-0 top-0 bottom-0 bg-error/20"></div>
+            <div id="zona-aviso" class="absolute top-0 bottom-0 bg-tertiary-container/30"></div>
+            <div id="suelo-barra" class="bg-secondary h-full rounded-full transition-all duration-700 relative z-10" style="width:0%"></div>
+          </div>
+          <div class="relative w-full h-8 mt-1 font-label-sm text-[10px] text-on-surface-variant">
+            <span class="absolute left-0">0</span>
+            <span id="marca-critico" class="absolute -translate-x-1/2 text-error font-bold flex flex-col items-center"><span>▲</span><span data-umbral-critico-texto>Crítico</span></span>
+            <span id="marca-aviso" class="absolute -translate-x-1/2 text-tertiary font-bold flex flex-col items-center"><span>▲</span><span data-umbral-aviso-texto>Aviso</span></span>
+            <span class="absolute right-0">100</span>
+          </div>
+        </div>
+      </div>
+      <div id="suelo-nota" class="p-space-sm bg-surface-container-low rounded-lg text-on-surface-variant font-body-sm text-body-sm">—</div>
+    </div>
+
+    <!-- Temperatura del aire -->
+    <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-[0_4px_20px_rgba(0,108,74,0.04)] flex flex-col justify-between gap-space-md">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-xl">thermostat</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline-sm text-headline-sm text-on-surface">Temperatura del aire</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant">Sensor DHT11</span>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span id="temp-valor" class="font-label-data text-display-lg text-amber-700 font-bold">—</span>
+        <span class="font-headline-lg text-headline-lg text-amber-700">°C</span>
+      </div>
+      <div class="p-space-sm bg-surface-container-low rounded-lg text-on-surface-variant font-body-sm text-body-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-base text-amber-700">info</span>
+        <span>Con más calor, la tierra se seca más rápido.</span>
+      </div>
+    </div>
+
+    <!-- Humedad del aire -->
+    <div class="bg-surface-container-lowest p-space-lg rounded-2xl shadow-[0_4px_20px_rgba(0,108,74,0.04)] flex flex-col justify-between gap-space-md">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-xl">air</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline-sm text-headline-sm text-on-surface">Humedad del aire</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant">Sensor DHT11</span>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span id="aire-valor" class="font-label-data text-display-lg text-secondary font-bold">—</span>
+        <span class="font-headline-lg text-headline-lg text-secondary">%</span>
+      </div>
+      <div class="p-space-sm bg-surface-container-low rounded-lg text-on-surface-variant font-body-sm text-body-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-base text-secondary">info</span>
+        <span>Con aire seco, la tierra pierde agua más rápido.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Última carta y estado del sistema -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+    <div class="lg:col-span-8 bg-surface-container-lowest p-space-lg rounded-2xl shadow-[0_4px_20px_rgba(0,108,74,0.04)] flex flex-col justify-between gap-space-md border-l-4 border-primary-container">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 shadow-sm">
+            <span class="material-symbols-outlined text-xl">mail</span>
+          </div>
+          <div class="flex flex-col">
+            <h3 class="font-headline-sm text-headline-sm text-on-surface">Última carta de tu planta</h3>
+            <span class="font-body-sm text-body-sm text-on-surface-variant"><span data-nombre>Hortensín</span> escribe cuando tiene sed y después de cada riego</span>
+          </div>
+        </div>
+        <span id="carta-nueva" class="hidden px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm font-bold">Nueva</span>
+      </div>
+      <div id="ultima-carta" class="bg-surface-container-low p-space-lg rounded-xl flex flex-col gap-3">
+        <p class="font-body-md text-body-md text-on-surface-variant">Cargando…</p>
+      </div>
+      <div class="flex items-center justify-end">
+        <a href="cartas.html" class="flex items-center gap-1 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-highest text-on-surface font-body-sm text-body-sm font-bold transition-colors">
+          <span>Ver buzón de cartas</span><span class="material-symbols-outlined text-base">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="lg:col-span-4 bg-surface-container-lowest p-space-lg rounded-2xl shadow-[0_4px_20px_rgba(0,108,74,0.04)] flex flex-col justify-between gap-space-md">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-lg">tune</span>
+        </div>
+        <h3 class="font-headline-sm text-headline-sm text-on-surface">Estado del sistema</h3>
+      </div>
+      <div class="flex flex-col gap-space-sm">
+        <div class="flex flex-col gap-1 p-space-sm bg-surface-container-low rounded-xl">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Frecuencia de lectura</span>
+          <div class="flex items-center gap-2 text-on-surface font-semibold text-body-md">
+            <span class="material-symbols-outlined text-secondary text-lg">timer</span><span>1 lectura cada minuto</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5 p-space-sm bg-surface-container-low rounded-xl">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Umbrales configurados</span>
+          <div class="flex items-center justify-between font-body-sm text-body-sm">
+            <span class="flex items-center gap-1 text-tertiary font-bold"><span class="w-2 h-2 rounded-full bg-tertiary"></span> Aviso (carta)</span>
+            <span class="font-label-data text-body-md text-on-surface"><span data-umbral-aviso>—</span> / 100</span>
+          </div>
+          <div class="flex items-center justify-between font-body-sm text-body-sm">
+            <span class="flex items-center gap-1 text-error font-bold"><span class="w-2 h-2 rounded-full bg-error"></span> Crítico (riega solo)</span>
+            <span class="font-label-data text-body-md text-on-surface"><span data-umbral-critico>—</span> / 100</span>
+          </div>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">La carta llega con <span data-lecturas-aviso>3</span> lecturas seguidas debajo del aviso.</span>
+        </div>
+      </div>
+      <button onclick="G.pedirTrago()" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-secondary text-on-secondary font-headline-sm text-body-md shadow-md hover:brightness-110 active:scale-95 transition-all">
+        <span class="material-symbols-outlined text-xl">water_drop</span><span>Darle un trago a <span data-nombre>Hortensín</span> 💧</span>
+      </button>
+    </div>
+  </section>
+</div>
+</main>
+</div>
+
+<script src="js/planta.js"></script>
+<script src="js/girasolin.js"></script>
+<script>
+  function pintarNiveles(animo, u) {
+    const niveles = [
+      { id: 'feliz', titulo: '¡Feliz y radiante!', detalle: `Humedad ${u.aviso} o más`, color: 'text-secondary' },
+      { id: 'sed', titulo: 'Con sed', detalle: `Menos de ${u.aviso}`, color: 'text-tertiary' },
+      { id: 'critico', titulo: '¡Muy marchito!', detalle: `Menos de ${u.critico}`, color: 'text-error' },
+    ];
+    document.getElementById('niveles').innerHTML = niveles
+      .map((n) => {
+        const actual = n.id === animo;
+        return `<div class="flex items-center gap-2 p-2.5 rounded-lg ${
+          actual ? 'bg-surface-container-lowest border-2 border-secondary shadow-sm' : 'bg-surface-container/60 border border-outline-variant/30 opacity-70'
+        }">
+          <span class="text-xl">${G.ANIMOS[n.id].emoji}</span>
+          <div class="flex flex-col">
+            <span class="font-body-sm text-body-sm font-bold ${n.color}">${n.titulo}</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant">${n.detalle}</span>
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function pintar(e) {
+    const u = e.umbrales;
+    const l = e.lectura;
+    const animo = e.animo;
+    const info = animo ? G.ANIMOS[animo] : null;
+
+    document.querySelectorAll('[data-umbral-aviso]').forEach((x) => (x.textContent = u.aviso));
+    document.querySelectorAll('[data-umbral-critico]').forEach((x) => (x.textContent = u.critico));
+    document.querySelectorAll('[data-lecturas-aviso]').forEach((x) => (x.textContent = u.lecturasParaAviso));
+    document.querySelector('[data-umbral-aviso-texto]').textContent = `Aviso ${u.aviso}`;
+    document.querySelector('[data-umbral-critico-texto]').textContent = `Crítico ${u.critico}`;
+
+    // Planta y textos
+    document.getElementById('planta').innerHTML = G.plantaSVG(animo || 'feliz', 'w-full h-full drop-shadow-md');
+    const insignia = document.getElementById('insignia-animo');
+    insignia.textContent = info ? `Estado actual: ${info.nombre} ${info.emoji}` : 'Sin lecturas todavía';
+    insignia.className = `absolute -bottom-2 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full font-headline-sm text-body-sm shadow-md whitespace-nowrap ${
+      animo === 'feliz' ? 'bg-primary-container text-on-primary-container' : info ? info.chip : 'bg-surface-container text-on-surface'
+    }`;
+
+    const chip = document.getElementById('chip-conexion');
+    if (e.conectado) {
+      chip.textContent = 'ESP32 monitoreando en tiempo real';
+      chip.className = 'px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm w-fit font-bold';
+    } else {
+      chip.textContent = l ? `ESP32 sin señal · última lectura ${G.hace(l.segundos)}` : 'Esperando la primera lectura del ESP32';
+      chip.className = 'px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm w-fit font-bold';
+    }
+    document.getElementById('titulo-animo').textContent = info ? info.titulo : `Esperando a ${G.PLANTA.nombre}…`;
+    document.getElementById('texto-animo').textContent = info
+      ? info.texto(u)
+      : `Prende el ESP32 (o corre el simulador) para ver cómo está ${G.PLANTA.nombre}.`;
+    pintarNiveles(animo, u);
+
+    // Medidas
+    const h = l ? G.num(l.humedad_suelo_indice, 1) : null;
+    document.getElementById('suelo-valor').textContent = G.mostrar(h);
+    document.getElementById('suelo-valor').className = `font-label-data text-display-lg font-bold ${info ? info.texto_color : 'text-on-surface-variant'}`;
+    document.getElementById('temp-valor').textContent = l ? G.mostrar(l.temperatura_c, 1) : '—';
+    document.getElementById('aire-valor').textContent = l ? G.mostrar(l.humedad_aire_pct) : '—';
+
+    const barra = document.getElementById('suelo-barra');
+    barra.style.width = `${h === null ? 0 : Math.min(100, Math.max(0, h))}%`;
+    barra.className = `${info ? info.barra : 'bg-outline'} h-full rounded-full transition-all duration-700 relative z-10`;
+    document.getElementById('zona-critica').style.width = `${u.critico}%`;
+    const zonaAviso = document.getElementById('zona-aviso');
+    zonaAviso.style.left = `${u.critico}%`;
+    zonaAviso.style.width = `${u.aviso - u.critico}%`;
+    document.getElementById('marca-critico').style.left = `${u.critico}%`;
+    document.getElementById('marca-aviso').style.left = `${u.aviso}%`;
+
+    const sueloChip = document.getElementById('suelo-chip');
+    sueloChip.textContent = info ? info.nombre : '—';
+    sueloChip.className = `px-3 py-1 rounded-full font-label-sm text-label-sm font-bold whitespace-nowrap ${info ? info.chip : 'bg-surface-container text-on-surface-variant'}`;
+    const notas = {
+      feliz: `Por encima del umbral de aviso (${u.aviso})`,
+      sed: `Debajo del aviso (${u.aviso}): ${G.PLANTA.nombre} te va a escribir`,
+      critico: `Debajo del crítico (${u.critico}): el ESP32 riega solo`,
+    };
+    document.getElementById('suelo-nota').textContent = animo ? notas[animo] : 'Sin lecturas todavía';
+
+    // Última carta
+    const c = e.ultimaCarta;
+    const caja = document.getElementById('ultima-carta');
+    document.getElementById('carta-nueva').classList.toggle('hidden', !c || !!c.leida);
+    if (!c) {
+      caja.innerHTML = `<p class="font-body-md text-body-md text-on-surface-variant">Todavía no hay cartas. ${G.esc(G.PLANTA.nombre)} te escribirá cuando tenga sed o después de un riego.</p>`;
+    } else {
+      const { titulo, cuerpo } = G.partirCarta(c.mensaje);
+      const tipo = G.TIPOS_CARTA[c.tipo] || G.TIPOS_CARTA.aviso;
+      caja.innerHTML = `
+        <div class="flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant flex-wrap gap-1">
+          <div class="flex items-center gap-1.5 font-semibold text-on-surface">
+            <span class="material-symbols-outlined text-base text-primary">calendar_today</span><span>${G.fecha(c.fecha_hora)}</span>
+            <span class="ml-2 px-2 py-0.5 rounded-full ${tipo.chip} font-label-sm text-label-sm">${tipo.emoji} ${tipo.nombre}</span>
+          </div>
+          <div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-secondary font-bold font-label-sm text-label-sm">
+            <span class="material-symbols-outlined text-sm">water_drop</span><span>Humedad al escribirla: ${G.mostrar(c.humedad_suelo_indice)} / 100</span>
+          </div>
+        </div>
+        <a href="cartas.html?id=${c.id}" class="flex flex-col gap-1 hover:opacity-80">
+          <span class="font-headline-sm text-headline-sm text-on-surface">${G.esc(titulo)}</span>
+          <p class="font-body-lg text-body-lg text-on-surface italic leading-relaxed">“${G.esc(cuerpo)}”</p>
+        </a>
+        ${c.dato_texto ? `<div class="flex items-start gap-2 pt-2 border-t border-surface-container-high font-body-sm text-body-sm text-on-surface-variant">
+          <span class="text-lg leading-none">${G.esc(c.dato_emoji || '💡')}</span>
+          <span><strong class="text-on-surface">¿Sabías que…?</strong> ${G.esc(c.dato_texto)}</span>
+        </div>` : ''}`;
+    }
+  }
+
+  G.montar('inicio', pintar);
+</script>
+</body>
+</html>

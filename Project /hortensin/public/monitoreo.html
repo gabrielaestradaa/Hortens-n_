@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hortensín · Monitoreo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪻</text></svg>"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0}body{overscroll-behavior:none}::-webkit-scrollbar{display:none}</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="js/tema.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen">
+<div id="marco"></div>
+
+<div class="lg:pl-72">
+<main class="w-full pt-32 lg:pt-24 px-space-md lg:px-space-xl pb-space-xl">
+<div class="flex flex-col w-full gap-space-xl">
+
+  <!-- Título y filtros de tiempo -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center gap-space-xs">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container">
+          <span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1">sensors</span>
+        </span>
+        <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Lecturas del ESP32</span>
+      </div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface">Monitoreo en vivo</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Lo que mide el ESP32 cada minuto en la maceta.</p>
+    </div>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-space-md self-start lg:self-center">
+      <div id="filtros" class="inline-flex p-1 bg-surface-container-low rounded-full gap-1 border border-surface-container">
+        <button data-horas="1" class="px-3 py-1 rounded-full font-body-sm text-body-sm transition-colors">1 hora</button>
+        <button data-horas="6" class="px-3 py-1 rounded-full font-body-sm text-body-sm transition-colors">6 horas</button>
+        <button data-horas="24" class="px-3 py-1 rounded-full font-body-sm text-body-sm transition-colors">24 horas</button>
+        <button data-horas="168" class="px-3 py-1 rounded-full font-body-sm text-body-sm transition-colors">7 días</button>
+      </div>
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface">
+        <span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+        <span class="font-label-sm text-label-sm">Última lectura: <span data-ultima-lectura>—</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 tarjetas -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+    <div class="bg-surface-container-lowest p-space-lg rounded-xl flex flex-col justify-between shadow-sm border-l-4 border-secondary">
+      <div>
+        <div class="flex items-center justify-between mb-space-md">
+          <div class="w-11 h-11 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+            <span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1">water_drop</span>
+          </div>
+          <span id="t-suelo-chip" class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">—</span>
+        </div>
+        <span class="font-body-sm text-body-sm text-on-surface-variant font-medium">Humedad del suelo</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span id="t-suelo" class="font-label-data text-4xl text-on-surface tracking-tight font-bold">—</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface-variant">/ 100</span>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Sensor capacitivo (índice de 0 a 100)</p>
+      </div>
+      <div class="mt-space-lg bg-surface-container-low p-space-sm rounded-lg">
+        <div class="flex justify-between items-center mb-1.5 font-body-sm text-body-sm gap-2">
+          <span class="text-on-surface-variant">Umbrales: aviso <b data-u-aviso>—</b> · crítico <b data-u-critico>—</b></span>
+          <span id="t-suelo-rango" class="text-on-surface-variant whitespace-nowrap">—</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-surface-container-highest overflow-hidden">
+          <div id="t-suelo-barra" class="h-full bg-secondary rounded-full transition-all duration-700" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-surface-container-lowest p-space-lg rounded-xl flex flex-col justify-between shadow-sm border-l-4 border-amber-500">
+      <div>
+        <div class="flex items-center justify-between mb-space-md">
+          <div class="w-11 h-11 rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
+            <span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1">device_thermostat</span>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-label-sm text-label-sm font-semibold">DHT11</span>
+        </div>
+        <span class="font-body-sm text-body-sm text-on-surface-variant font-medium">Temperatura del aire</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span id="t-temp" class="font-label-data text-4xl text-on-surface tracking-tight font-bold">—</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface">°C</span>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Contexto: con calor la tierra se seca más rápido</p>
+      </div>
+      <div class="mt-space-lg bg-surface-container-low p-space-sm rounded-lg font-body-sm text-body-sm text-on-surface-variant flex justify-between">
+        <span>En el periodo</span><span id="t-temp-rango" class="font-semibold text-on-surface">—</span>
+      </div>
+    </div>
+
+    <div class="bg-surface-container-lowest p-space-lg rounded-xl flex flex-col justify-between shadow-sm border-l-4 border-secondary-container">
+      <div>
+        <div class="flex items-center justify-between mb-space-md">
+          <div class="w-11 h-11 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+            <span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1">humidity_percentage</span>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">DHT11</span>
+        </div>
+        <span class="font-body-sm text-body-sm text-on-surface-variant font-medium">Humedad del aire</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span id="t-aire" class="font-label-data text-4xl text-on-surface tracking-tight font-bold">—</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface">%</span>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Humedad relativa alrededor de la maceta</p>
+      </div>
+      <div class="mt-space-lg bg-surface-container-low p-space-sm rounded-lg font-body-sm text-body-sm text-on-surface-variant flex justify-between">
+        <span>En el periodo</span><span id="t-aire-rango" class="font-semibold text-on-surface">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráfica 1: humedad del suelo con umbrales -->
+  <div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col gap-space-md">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-secondary"></span>
+          <h2 class="font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md text-on-surface">Humedad del suelo (0 a 100)</h2>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Las líneas punteadas son los dos niveles de sequedad.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 bg-surface-container-low px-3 py-2 rounded-lg text-body-sm">
+        <div class="flex items-center gap-1.5"><span class="w-4 h-1 bg-secondary rounded-full"></span><span class="font-medium text-on-surface">Humedad real</span></div>
+        <div class="flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-amber-500"></span><span class="text-amber-800 font-medium">Aviso (<span data-u-aviso>—</span>)</span></div>
+        <div class="flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-red-500"></span><span class="text-red-700 font-medium">Crítico (<span data-u-critico>—</span>)</span></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+      <div class="flex items-center gap-2.5 p-space-sm rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+        <span class="material-symbols-outlined text-amber-600 text-xl shrink-0">mail</span>
+        <div class="text-body-sm"><strong class="font-semibold">Aviso (<span data-u-aviso>—</span>):</strong> con <span data-u-lecturas>3</span> lecturas seguidas debajo, <span data-nombre>Hortensín</span> escribe una carta pidiendo agua.</div>
+      </div>
+      <div class="flex items-center gap-2.5 p-space-sm rounded-lg bg-red-50 border border-red-200 text-red-900">
+        <span class="material-symbols-outlined text-red-600 text-xl shrink-0">emergency_heat</span>
+        <div class="text-body-sm"><strong class="font-semibold">Crítico (<span data-u-critico>—</span>):</strong> el ESP32 riega solo y deja una nota.</div>
+      </div>
+    </div>
+    <div class="relative w-full bg-surface-container-low p-space-md rounded-lg h-72">
+      <canvas id="grafica-suelo"></canvas>
+      <div data-sin-datos class="hidden absolute inset-0 flex items-center justify-center text-on-surface-variant font-body-md text-body-md">No hay lecturas en este periodo.</div>
+    </div>
+  </div>
+
+  <!-- Gráfica 2: temperatura y humedad del aire -->
+  <div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col gap-space-md">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-2xl">thermostat_auto</span>
+          <h2 class="font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md text-on-surface">Temperatura y humedad del aire</h2>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Ayudan a entender qué tan rápido se seca la tierra.</p>
+      </div>
+      <div class="flex items-center gap-4 bg-surface-container-low px-3 py-1.5 rounded-lg text-body-sm">
+        <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-amber-500"></span><span class="font-semibold text-on-surface">Temperatura (°C)</span></div>
+        <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-secondary"></span><span class="font-semibold text-on-surface">Humedad del aire (%)</span></div>
+      </div>
+    </div>
+    <div class="relative w-full bg-surface-container-low p-space-md rounded-lg h-64">
+      <canvas id="grafica-aire"></canvas>
+      <div data-sin-datos class="hidden absolute inset-0 flex items-center justify-center text-on-surface-variant font-body-md text-body-md">No hay lecturas en este periodo.</div>
+    </div>
+  </div>
+
+  <!-- Tabla de últimas lecturas -->
+  <div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col gap-space-md">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary text-xl">table_rows</span>
+          <h3 class="font-headline-sm text-headline-sm text-on-surface">Últimas lecturas</h3>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">Tal como llegan del ESP32 a la tabla <code>lectura</code>.</p>
+      </div>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface">
+        <span class="w-2 h-2 rounded-full bg-secondary"></span> 1 lectura por minuto
+      </span>
+    </div>
+    <div class="overflow-x-auto rounded-lg border border-surface-container">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm border-b border-surface-container">
+            <th class="py-3 px-4 font-semibold">Hora</th>
+            <th class="py-3 px-4 font-semibold">Humedad del suelo</th>
+            <th class="py-3 px-4 font-semibold">Temperatura</th>
+            <th class="py-3 px-4 font-semibold">Humedad del aire</th>
+            <th class="py-3 px-4 font-semibold text-right">Ánimo</th>
+          </tr>
+        </thead>
+        <tbody id="tabla" class="divide-y divide-surface-container font-body-sm text-body-sm">
+          <tr><td colspan="5" class="py-4 px-4 text-on-surface-variant">Cargando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+
+<script src="js/planta.js"></script>
+<script src="js/girasolin.js"></script>
+<script>
+  let horas = 24;
+  let graficaSuelo = null;
+  let graficaAire = null;
+
+  if (window.Chart) {
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+    Chart.defaults.color = '#4a4f63';
+  }
+
+  function etiqueta(iso) {
+    if (horas > 24) {
+      const d = new Date(iso);
+      return `${d.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '')} ${G.hora(iso)}`;
+    }
+    return G.hora(iso);
+  }
+
+  function pintarFiltros() {
+    document.querySelectorAll('#filtros button').forEach((b) => {
+      const activo = Number(b.dataset.horas) === horas;
+      b.className = `px-3 py-1 rounded-full font-body-sm text-body-sm transition-colors ${
+        activo ? 'bg-secondary-container text-on-secondary-container font-semibold' : 'text-on-surface-variant hover:text-on-surface'
+      }`;
+    });
+  }
+
+  function rango(min, max, dec = 0, unidad = '') {
+    if (min === null || min === undefined) return '—';
+    return `mín ${G.mostrar(min, dec)}${unidad} · máx ${G.mostrar(max, dec)}${unidad}`;
+  }
+
+  function dibujarGraficas(datos) {
+    if (!window.Chart) return;
+    const u = datos.umbrales;
+    const etiquetas = datos.puntos.map((p) => etiqueta(p.momento));
+    const pocos = datos.puntos.length < 25;
+    const comunes = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false } },
+    };
+
+    const dsSuelo = [
+      {
+        label: 'Humedad del suelo',
+        data: datos.puntos.map((p) => p.suelo),
+        borderColor: '#006c4a',
+        backgroundColor: 'rgba(0,108,74,0.15)',
+        fill: 'origin',
+        tension: 0.35,
+        borderWidth: 3,
+        pointRadius: pocos ? 3 : 0,
+      },
+      { label: `Aviso (${u.aviso})`, data: etiquetas.map(() => u.aviso), borderColor: '#f59e0b', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false },
+      { label: `Crítico (${u.critico})`, data: etiquetas.map(() => u.critico), borderColor: '#dc2626', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false },
+    ];
+    if (graficaSuelo) graficaSuelo.destroy();
+    graficaSuelo = new Chart(document.getElementById('grafica-suelo'), {
+      type: 'line',
+      data: { labels: etiquetas, datasets: dsSuelo },
+      options: { ...comunes, scales: { y: { min: 0, max: 100, ticks: { stepSize: 20 } }, x: { ticks: { maxTicksLimit: 8 } } } },
+    });
+
+    if (graficaAire) graficaAire.destroy();
+    graficaAire = new Chart(document.getElementById('grafica-aire'), {
+      type: 'line',
+      data: {
+        labels: etiquetas,
+        datasets: [
+          { label: 'Temperatura (°C)', data: datos.puntos.map((p) => p.temp), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35, borderWidth: 3, pointRadius: pocos ? 3 : 0, yAxisID: 'y' },
+          { label: 'Humedad del aire (%)', data: datos.puntos.map((p) => p.aire), borderColor: '#006c4a', backgroundColor: '#006c4a', tension: 0.35, borderWidth: 3, pointRadius: pocos ? 3 : 0, yAxisID: 'y1' },
+        ],
+      },
+      options: {
+        ...comunes,
+        scales: {
+          y: { position: 'left', ticks: { color: '#b45309', callback: (v) => `${v}°C` } },
+          y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#006c4a', callback: (v) => `${v}%` } },
+          x: { ticks: { maxTicksLimit: 8 } },
+        },
+      },
+    });
+  }
+
+  function pintarTabla(filas) {
+    const tbody = document.getElementById('tabla');
+    if (!filas.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-4 text-on-surface-variant">Todavía no hay lecturas. Prende el ESP32 o corre el simulador.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filas
+      .map((f, i) => {
+        const a = f.animo ? G.ANIMOS[f.animo] : null;
+        const hora = new Date(f.fecha_hora).toLocaleTimeString('es-MX', { hour12: false });
+        return `<tr class="hover:bg-surface-container-low/60 transition-colors ${i === 0 ? 'bg-secondary-container/15' : ''}">
+          <td class="py-3 px-4 font-mono ${i === 0 ? 'font-bold' : ''} text-on-surface whitespace-nowrap">${hora}</td>
+          <td class="py-3 px-4 font-semibold text-on-surface">${G.mostrar(f.humedad_suelo_indice, 1)} / 100</td>
+          <td class="py-3 px-4 text-on-surface-variant">${G.mostrar(f.temperatura_c, 1)} °C</td>
+          <td class="py-3 px-4 text-on-surface-variant">${G.mostrar(f.humedad_aire_pct, 1)} %</td>
+          <td class="py-3 px-4 text-right"><span class="px-2.5 py-0.5 rounded-full ${a ? a.chip : 'bg-surface-container'} text-xs font-semibold whitespace-nowrap">${a ? `${a.emoji} ${a.nombre}` : '—'}</span></td>
+        </tr>`;
+      })
+      .join('');
+  }
+
+  async function cargar() {
+    pintarFiltros();
+    try {
+      const [datos, recientes] = await Promise.all([
+        G.api(`/lecturas?horas=${horas}`),
+        G.api('/lecturas/recientes?n=10'),
+      ]);
+      const u = datos.umbrales;
+      document.querySelectorAll('[data-u-aviso]').forEach((x) => (x.textContent = u.aviso));
+      document.querySelectorAll('[data-u-critico]').forEach((x) => (x.textContent = u.critico));
+      document.querySelectorAll('[data-u-lecturas]').forEach((x) => (x.textContent = u.lecturasParaAviso));
+
+      const ultima = recientes[0] || null;
+      const animo = ultima ? ultima.animo : null;
+      const a = animo ? G.ANIMOS[animo] : null;
+      document.getElementById('t-suelo').textContent = ultima ? G.mostrar(ultima.humedad_suelo_indice, 1) : '—';
+      document.getElementById('t-temp').textContent = ultima ? G.mostrar(ultima.temperatura_c, 1) : '—';
+      document.getElementById('t-aire').textContent = ultima ? G.mostrar(ultima.humedad_aire_pct, 1) : '—';
+      const chip = document.getElementById('t-suelo-chip');
+      chip.textContent = a ? `${a.emoji} ${a.nombre}` : '—';
+      chip.className = `px-3 py-1 rounded-full font-label-sm text-label-sm font-semibold ${a ? a.chip : 'bg-surface-container text-on-surface-variant'}`;
+      const barra = document.getElementById('t-suelo-barra');
+      barra.style.width = `${ultima ? Math.min(100, Number(ultima.humedad_suelo_indice)) : 0}%`;
+      barra.className = `h-full rounded-full transition-all duration-700 ${a ? a.barra : 'bg-outline'}`;
+
+      const r = datos.resumen;
+      document.getElementById('t-suelo-rango').textContent = rango(r.suelo_min, r.suelo_max);
+      document.getElementById('t-temp-rango').textContent = rango(r.temp_min, r.temp_max, 1, ' °C');
+      document.getElementById('t-aire-rango').textContent = rango(r.aire_min, r.aire_max, 0, ' %');
+
+      const vacio = !datos.puntos.length;
+      document.querySelectorAll('[data-sin-datos]').forEach((x) => x.classList.toggle('hidden', !vacio));
+      ['grafica-suelo', 'grafica-aire'].forEach((id) => document.getElementById(id).classList.toggle('invisible', vacio));
+      dibujarGraficas(datos);
+      pintarTabla(recientes);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  document.querySelectorAll('#filtros button').forEach((b) =>
+    b.addEventListener('click', () => {
+      horas = Number(b.dataset.horas);
+      cargar();
+    })
+  );
+
+  G.montar('monitoreo');
+  cargar();
+  setInterval(cargar, 30000);
+</script>
+</body>
+</html>

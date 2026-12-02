@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hortensín · Cartas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪻</text></svg>"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0}body{overscroll-behavior:none}::-webkit-scrollbar{display:none}</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="js/tema.js"></script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen">
+<div id="marco"></div>
+
+<div class="lg:pl-72">
+<main class="w-full pt-32 lg:pt-24 px-space-md lg:px-space-xl pb-space-xl">
+<div class="flex flex-col w-full">
+
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
+    <div class="flex flex-col gap-1">
+      <div class="inline-flex items-center gap-2 mb-1">
+        <span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm uppercase tracking-wider font-bold">Buzón</span>
+        <span id="sin-leer" class="inline-flex items-center gap-1 text-secondary font-body-sm text-body-sm font-semibold"></span>
+      </div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight flex items-center gap-2">
+        Cartas de <span data-nombre>Hortensín</span> <span class="text-2xl">💌</span>
+      </h1>
+      <p class="font-body-md text-body-md text-on-surface-variant max-w-xl">Mensajes que tu planta te escribe según la humedad de su tierra.</p>
+    </div>
+    <div id="filtros" class="flex flex-wrap items-center gap-2 pt-2"></div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+    <!-- Lista -->
+    <div class="lg:col-span-5 flex flex-col gap-space-sm">
+      <div class="flex items-center justify-between px-space-xs mb-1">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Mensajes recibidos</span>
+        <button id="marcar-todo" class="text-secondary font-body-sm text-body-sm font-semibold hover:underline flex items-center gap-1">
+          <span class="material-symbols-outlined text-base">done_all</span> Marcar todo leído
+        </button>
+      </div>
+      <div id="lista" class="flex flex-col gap-space-sm">
+        <p class="text-on-surface-variant px-space-xs">Cargando…</p>
+      </div>
+    </div>
+
+    <!-- Carta abierta -->
+    <div class="lg:col-span-7 lg:sticky lg:top-24">
+      <div id="carta" class="relative bg-surface-container-lowest rounded-xl p-space-lg sm:p-space-xl shadow-xl overflow-hidden min-h-[300px]">
+        <p class="text-on-surface-variant">Elige una carta para leerla.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+
+<script src="js/planta.js"></script>
+<script src="js/girasolin.js"></script>
+<script>
+  let cartas = [];
+  let conteo = {};
+  let umbrales = { aviso: 35, critico: 20, minutosRecordatorio: 60 };
+  let filtro = 'todas';
+  let abierta = Number(new URLSearchParams(location.search).get('id')) || null;
+
+  const FILTROS = [
+    { id: 'todas', texto: 'Todas' },
+    { id: 'aviso', texto: '✉️ Avisos de sed' },
+    { id: 'automatico', texto: '⚙️ Riegos automáticos' },
+    { id: 'resultado', texto: '💧 Resultados' },
+  ];
+
+  function visibles() {
+    return filtro === 'todas' ? cartas : cartas.filter((c) => c.tipo === filtro);
+  }
+
+  function pintarFiltros() {
+    const total = cartas.length;
+    document.getElementById('filtros').innerHTML = FILTROS.map((f) => {
+      const n = f.id === 'todas' ? total : (conteo[f.id] || 0);
+      const activo = f.id === filtro;
+      return `<button data-filtro="${f.id}" class="px-4 py-2 rounded-full font-body-sm text-body-sm transition-all flex items-center gap-1.5 ${
+        activo ? 'bg-secondary-container text-on-secondary-container font-semibold shadow-sm' : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+      }">${f.texto} <span class="text-[10px] opacity-70">(${n})</span></button>`;
+    }).join('');
+    document.querySelectorAll('[data-filtro]').forEach((b) =>
+      b.addEventListener('click', () => {
+        filtro = b.dataset.filtro;
+        pintarFiltros();
+        pintarLista();
+      })
+    );
+    const sinLeer = cartas.filter((c) => !c.leida).length;
+    document.getElementById('sin-leer').innerHTML = sinLeer
+      ? `<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>${sinLeer} ${sinLeer === 1 ? 'carta sin leer' : 'cartas sin leer'}`
+      : '<span class="text-on-surface-variant">Todo leído</span>';
+  }
+
+  function pintarLista() {
+    const lista = visibles();
+    const cont = document.getElementById('lista');
+    if (!lista.length) {
+      cont.innerHTML = `<div class="bg-surface-container-lowest p-space-lg rounded-lg text-on-surface-variant font-body-md text-body-md">${
+        cartas.length ? 'No hay cartas de este tipo.' : `Todavía no hay cartas. ${G.esc(G.PLANTA.nombre)} escribe cuando tiene sed y después de cada riego.`
+      }</div>`;
+      return;
+    }
+    cont.innerHTML = lista.map((c) => {
+      const { titulo, cuerpo } = G.partirCarta(c.mensaje);
+      const tipo = G.TIPOS_CARTA[c.tipo] || G.TIPOS_CARTA.aviso;
+      const activa = c.id === abierta;
+      const a = G.animoDe(c.humedad_suelo_indice, umbrales);
+      return `<button data-carta="${c.id}" class="relative text-left bg-surface-container-lowest p-space-md rounded-lg cursor-pointer transition-all duration-200 ${
+        activa ? 'shadow-md ring-2 ring-primary-container' : 'shadow-sm hover:shadow-md opacity-90 hover:opacity-100'
+      }">
+        ${activa ? '<div class="absolute -left-1.5 top-6 w-3 h-10 bg-primary-container rounded-full"></div>' : ''}
+        <div class="flex items-start justify-between gap-space-sm mb-1.5">
+          <div class="flex items-center gap-2">
+            ${!c.leida ? '<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container animate-pulse"></span>' : ''}
+            <span class="font-headline-sm text-body-md text-on-surface font-bold">${G.esc(G.PLANTA.nombre)}</span>
+          </div>
+          <span class="font-label-sm text-label-sm text-on-surface-variant">${G.fecha(c.fecha_hora)}</span>
+        </div>
+        <h4 class="font-headline-sm text-headline-sm text-on-surface line-clamp-1 mb-1">${G.esc(titulo)}</h4>
+        <p class="font-body-md text-body-sm text-on-surface-variant line-clamp-2 mb-3">${G.esc(cuerpo)}</p>
+        <div class="flex items-center justify-between pt-1 gap-2">
+          <span class="px-2.5 py-0.5 rounded-full ${tipo.chip} font-label-sm text-label-sm flex items-center gap-1 font-semibold">${tipo.emoji} ${tipo.nombre}</span>
+          <span class="font-label-data text-body-sm font-bold ${a ? G.ANIMOS[a].texto_color : ''}">Humedad: ${G.mostrar(c.humedad_suelo_indice)}/100</span>
+        </div>
+      </button>`;
+    }).join('');
+    cont.querySelectorAll('[data-carta]').forEach((b) => b.addEventListener('click', () => abrir(Number(b.dataset.carta))));
+  }
+
+  function pintarCarta(c) {
+    const caja = document.getElementById('carta');
+    if (!c) {
+      caja.innerHTML = '<p class="text-on-surface-variant">Elige una carta para leerla.</p>';
+      return;
+    }
+    const { titulo, cuerpo } = G.partirCarta(c.mensaje);
+    const tipo = G.TIPOS_CARTA[c.tipo] || G.TIPOS_CARTA.aviso;
+    const animo = G.animoDe(c.humedad_suelo_indice, umbrales);
+    const info = animo ? G.ANIMOS[animo] : null;
+    const datos = [`suelo <strong>${G.mostrar(c.humedad_suelo_indice, 1)}/100</strong>`];
+    if (c.temperatura_c !== null) datos.push(`aire <strong>${G.mostrar(c.temperatura_c, 1)} °C</strong>`);
+    if (c.humedad_aire_pct !== null) datos.push(`humedad del aire <strong>${G.mostrar(c.humedad_aire_pct)} %</strong>`);
+
+    let acciones = '';
+    if (c.tipo === 'aviso' && !c.atendida) {
+      acciones = `<div class="relative z-10 flex flex-col sm:flex-row items-center gap-space-md pt-space-md border-t border-surface-container">
+        <button id="btn-trago" class="w-full sm:w-auto flex-1 flex items-center justify-center gap-2.5 px-6 py-4 rounded-full bg-primary-container text-on-primary-container font-headline-sm text-headline-sm shadow-md hover:shadow-lg active:scale-95 transition-all">
+          <span class="material-symbols-outlined text-2xl">water_drop</span><span>Darle un trago</span>
+        </button>
+        <button id="btn-despues" class="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high transition-all active:scale-95 font-headline-sm text-body-md">
+          <span class="material-symbols-outlined text-xl text-on-surface-variant">alarm</span><span>Recordarme después</span>
+        </button>
+      </div>`;
+    } else if (c.tipo === 'aviso') {
+      acciones = `<div class="relative z-10 p-space-sm rounded-lg bg-secondary-container/40 text-on-secondary-container font-body-md text-body-md flex items-center gap-2">
+        <span class="material-symbols-outlined">check_circle</span> Ya me diste un trago por esta carta. ¡Gracias!</div>`;
+    }
+
+    caja.innerHTML = `
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-5 bg-primary-fixed/50 -rotate-1 rounded-sm z-20"></div>
+      <div class="absolute -right-16 -bottom-16 w-72 h-72 rounded-full bg-primary-fixed/20 blur-3xl pointer-events-none"></div>
+      <div class="absolute -left-10 -top-10 w-52 h-52 rounded-full bg-secondary-fixed/25 blur-2xl pointer-events-none"></div>
+
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-space-md pb-space-lg border-b border-surface-container mb-space-lg">
+        <div class="flex items-center gap-space-md">
+          <div class="w-14 h-14 rounded-2xl bg-primary-fixed flex items-center justify-center text-3xl shadow-inner shrink-0">${G.PLANTA.emoji}</div>
+          <div class="flex flex-col">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-headline-sm text-headline-sm text-on-surface font-bold">De: tu ${G.esc(G.PLANTA.nombre)}</span>
+              <span class="px-2.5 py-0.5 rounded-full ${tipo.chip} font-label-sm text-label-sm font-semibold">${tipo.emoji} ${tipo.nombre}</span>
+            </div>
+            <span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">${G.fecha(c.fecha_hora)}</span>
+            <div class="flex items-center gap-1.5 mt-1 font-body-sm text-body-sm font-semibold ${info ? info.texto_color : ''}">
+              <span class="material-symbols-outlined text-base">water_drop</span>
+              <span>Humedad del suelo: <strong class="font-label-data text-body-lg">${G.mostrar(c.humedad_suelo_indice)} / 100</strong>${info ? ` (${info.nombre})` : ''}</span>
+            </div>
+          </div>
+        </div>
+        <div class="w-20 h-24 bg-primary-fixed-dim/40 rounded-DEFAULT p-1.5 shadow-sm rotate-2 self-end sm:self-auto flex flex-col items-center justify-between border border-dashed border-outline-variant/60 shrink-0">
+          <div class="w-full h-16 rounded bg-primary-fixed flex items-center justify-center p-1">${G.plantaSVG(animo || 'feliz', 'w-full h-full')}</div>
+          <div class="w-full flex items-center justify-between px-1">
+            <span class="font-label-sm text-[8px] font-bold text-on-primary-fixed-variant uppercase">${G.esc(G.PLANTA.nombre)}</span>
+            <span class="font-label-sm text-[8px] font-bold text-primary">POST</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative z-10 flex flex-col gap-space-md pb-space-lg">
+        <h3 class="font-headline-md text-headline-md text-on-surface font-extrabold tracking-tight">${G.esc(titulo)}</h3>
+        <p class="font-body-lg text-body-lg text-on-surface leading-relaxed">${G.esc(cuerpo)}</p>
+        ${c.dato_texto ? `<div class="flex items-start gap-3 p-space-md rounded-lg bg-primary-fixed/60 border border-primary-fixed-dim">
+          <span class="text-2xl leading-none">${G.esc(c.dato_emoji || '💡')}</span>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-primary-fixed-variant font-bold">¿Sabías que…?</span>
+            <span class="font-body-md text-body-md text-on-surface">${G.esc(c.dato_texto)}</span>
+          </div>
+        </div>` : ''}
+        <p class="text-body-md text-on-surface-variant bg-surface-container-low p-space-md rounded-lg border-l-4 border-primary-container">
+          💡 <em>Dato de mi sensor:</em> cuando escribí esta carta tenía ${datos.join(', ')}.
+        </p>
+        <div class="pt-2 flex flex-col">
+          <span class="font-body-md text-body-md text-on-surface-variant italic">Con mucho cariño y hojas verdes,</span>
+          <div class="flex items-center gap-2 mt-1"><span class="font-headline-sm text-headline-sm text-primary font-bold">Tu ${G.esc(G.PLANTA.nombre)}</span><span class="text-xl">${G.PLANTA.emoji}💙</span></div>
+        </div>
+      </div>
+      ${acciones}`;
+
+    const bTrago = document.getElementById('btn-trago');
+    if (bTrago) bTrago.addEventListener('click', () => G.pedirTrago(c.id));
+    const bDespues = document.getElementById('btn-despues');
+    if (bDespues)
+      bDespues.addEventListener('click', () =>
+        G.toast(`Va. Si sigo con sed, te vuelvo a escribir en ${umbrales.minutosRecordatorio} minutos.`, 'info')
+      );
+  }
+
+  async function abrir(id) {
+    abierta = id;
+    const c = cartas.find((x) => x.id === id);
+    pintarCarta(c);
+    if (c && !c.leida) {
+      c.leida = 1;
+      try {
+        await G.api(`/cartas/${id}/leida`, { method: 'PATCH' });
+        G.refrescarEstado();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    pintarFiltros();
+    pintarLista();
+    history.replaceState(null, '', `cartas.html?id=${id}`);
+  }
+
+  async function cargar(primeraVez = false) {
+    try {
+      const datos = await G.api('/cartas');
+      cartas = datos.cartas;
+      umbrales = datos.umbrales;
+      conteo = Object.fromEntries(datos.conteo.map((x) => [x.tipo, Number(x.n)]));
+      pintarFiltros();
+      if (primeraVez) {
+        const inicial = cartas.find((c) => c.id === abierta) || cartas[0];
+        if (inicial) return abrir(inicial.id);
+      }
+      pintarLista();
+      pintarCarta(cartas.find((c) => c.id === abierta));
+    } catch (err) {
+      console.error(err);
+      document.getElementById('lista').innerHTML = `<p class="text-error px-space-xs">No se pudieron cargar las cartas: ${G.esc(err.message)}</p>`;
+    }
+  }
+
+  document.getElementById('marcar-todo').addEventListener('click', async () => {
+    try {
+      const r = await G.api('/cartas/leidas', { method: 'POST' });
+      G.toast(r.marcadas ? `Listo, ${r.marcadas} ${r.marcadas === 1 ? 'carta marcada' : 'cartas marcadas'} como leídas.` : 'No había cartas sin leer.', 'ok');
+      await cargar();
+      G.refrescarEstado();
+    } catch (err) {
+      G.toast(err.message, 'error');
+    }
+  });
+
+  G.montar('cartas');
+  cargar(true);
+  setInterval(() => cargar(), 30000);
+</script>
+</body>
+</html>
